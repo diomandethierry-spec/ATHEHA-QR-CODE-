@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142b45">
+<link rel="manifest" href="manifest.webmanifest">
+<title>ATHÉHA QR</title>
+<style>
+:root{--navy:#142b45;--gold:#d9b45b;--bg:#f3f5f8;--ink:#182230;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:white;padding:20px 16px 16px;position:sticky;top:0;z-index:2}
+header h1{margin:0;color:var(--gold);font-size:24px;letter-spacing:.5px}header p{margin:4px 0 0;color:#dbe4ef;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 12px 90px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #142b4509}
+h2{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#f8fafc;border-radius:12px;padding:12px}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:white}button{border:0;border-radius:11px;padding:12px 14px;font:inherit;font-weight:650;background:var(--navy);color:white;cursor:pointer}.secondary{background:#e9eef5;color:var(--navy)}.danger{background:#b42318}.gold{background:var(--gold);color:#1b2430}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:3}
+nav button{background:transparent;color:var(--muted);padding:8px 6px;font-size:12px;flex:1}nav button.active{color:var(--navy);background:#edf2f8}
+.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item strong{display:block}.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}.pill{display:inline-block;background:#edf2f8;border-radius:20px;padding:3px 8px;font-size:11px}
+#qrbox{display:flex;justify-content:center;padding:12px}#qrbox canvas,#qrbox img{max-width:190px}
+.notice{background:#fff7df;border:1px solid #f1d58a;padding:11px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>ATHÉHA QR</h1><p>Gestion de clientèle • Consommations • Crédits • Paiements</p></header>
+<main>
+<section id="pinScreen" class="card">
+<h2>Accès administrateur</h2>
+<p class="small">Première ouverture : crée un code PIN à 4 chiffres. Garde-le confidentiel.</p>
+<label for="pin">Code PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="4 chiffres">
+<div class="actions"><button id="pinBtn">Valider</button></div>
+<p id="pinMsg" class="small"></p>
+</section>
+
+<div id="app" class="hidden">
+<section id="home" class="view">
+<div class="card"><h2>Tableau de bord</h2><div class="grid">
+<div class="stat"><b id="sClients">0</b><span>Clients</span></div>
+<div class="stat"><b id="sMeals">0 F</b><span>Consommations enregistrées</span></div>
+<div class="stat"><b id="sDebt">0 F</b><span>Crédits restant dus</span></div>
+<div class="stat"><b id="sAdvance">0 F</b><span>Avances disponibles</span></div>
+</div></div>
+<div class="card"><h2>Dernières opérations</h2><div id="recent"></div></div>
+<div class="notice">Version 1 : les données sont enregistrées sur ce téléphone. La synchronisation en ligne et l'espace client seront ajoutés dans une prochaine étape.</div>
+</section>
+
+<section id="clients" class="view hidden">
+<div class="card"><h2>Ajouter un client</h2>
+<label>Nom et prénom</label><input id="cName" placeholder="Ex. : Jean Kouassi">
+<label>Téléphone</label><input id="cPhone" inputmode="tel" placeholder="07...">
+<label>Photo (facultative)</label><input id="cPhoto" type="file" accept="image/*">
+<div class="actions"><button id="addClient">Enregistrer le client</button></div>
+</div>
+<div class="card"><h2>Mes clients</h2><input id="search" placeholder="Rechercher un client..."><div id="clientList"></div></div>
+</section>
+
+<section id="operations" class="view hidden">
+<div class="card"><h2>Nouvelle consommation</h2>
+<label>Client</label><select id="mealClient"></select>
+<label>Nom du plat</label><input id="dish" placeholder="Ex. : Riz sauce">
+<label>Quantité</label><input id="qty" type="number" min="1" value="1">
+<label>Prix total (F CFA)</label><input id="mealAmount" type="number" min="1" inputmode="numeric" placeholder="1000">
+<label>Règlement</label><select id="mealType"><option value="credit">À crédit</option><option value="paid">Payé immédiatement</option><option value="advance">Déduire de l'avance</option></select>
+<div class="actions"><button id="addMeal">Enregistrer la consommation</button></div>
+</div>
+<div class="card"><h2>Enregistrer un paiement ou une avance</h2>
+<label>Client</label><select id="payClient"></select>
+<label>Montant reçu (F CFA)</label><input id="payAmount" type="number" min="1" inputmode="numeric" placeholder="5000">
+<label>Type</label><select id="payType"><option value="debt">Paiement d'une dette</option><option value="advance">Argent donné à l'avance</option></select>
+<div class="actions"><button id="addPayment">Enregistrer le paiement</button></div>
+</div>
+</section>
+
+<section id="calendar" class="view hidden">
+<div class="card"><h2>Historique et calendrier</h2><label>Client</label><select id="historyClient"></select><div id="history"></div></div>
+</section>
+
+<section id="settings" class="view hidden">
+<div class="card"><h2>Sécurité</h2><p class="small">Le PIN protège l'accès à cette version sur cet appareil. Il ne remplace pas encore un système de comptes employés.</p>
+<label>Nouveau PIN administrateur</label><input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 chiffres">
+<div class="actions"><button id="changePin">Changer le PIN</button></div></div>
+<div class="card"><h2>Sauvegarde locale</h2><p class="small">Télécharge une copie de tes données. Conserve-la dans un endroit sûr.</p><div class="actions"><button id="export">Exporter la sauvegarde</button><button class="secondary" id="importBtn">Importer</button></div><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+</section>
+</div>
+</main>
+<nav id="nav" class="hidden">
+<button data-view="home" class="active">Accueil</button><button data-view="clients">Clients</button><button data-view="operations">Opérations</button><button data-view="calendar">Historique</button><button data-view="settings">Réglages</button>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('fr-FR').format(Number(n)||0)+' F';
+let db=JSON.parse(localStorage.getItem('atheha_db')||'{"clients":[],"ops":[]}');
+let pinHash=localStorage.getItem('atheha_pin')||'';
+const save=()=>localStorage.setItem('atheha_db',JSON.stringify(db));
+const stamp=()=>new Date().toISOString();
+const dateLabel=s=>new Date(s).toLocaleString('fr-FR');
+function totals(id){let ops=db.ops.filter(o=>o.clientId===id);let debt=0,advance=0,spent=0;ops.forEach(o=>{if(o.kind==='meal'){spent+=o.amount;if(o.type==='credit')debt+=o.amount;if(o.type==='advance')advance-=o.amount;}else if(o.kind==='payment'){if(o.type==='debt')debt-=o.amount;else advance+=o.amount;}});return{debt:Math.max(0,debt),advance:Math.max(0,advance),spent};}
+function refresh(){
+$('sClients').textContent=db.clients.length;$('sMeals').textContent=money(db.ops.filter(o=>o.kind==='meal').reduce((a,o)=>a+o.amount,0));
+$('sDebt').textContent=money(db.clients.reduce((a,c)=>a+totals(c.id).debt,0));$('sAdvance').textContent=money(db.clients.reduce((a,c)=>a+totals(c.id).advance,0));
+$('clientList').innerHTML=db.clients.filter(c=>(c.name+' '+c.phone).toLowerCase().includes($('search').value.toLowerCase())).map(c=>{let t=totals(c.id);return `<div class="item"><strong>${esc(c.name)}</strong><span class="small">${esc(c.phone||'')} • Dette : ${money(t.debt)} • Avance : ${money(t.advance)}</span><div class="actions"><button class="secondary" onclick="showQR('${c.id}')">QR code</button><button class="secondary" onclick="editClient('${c.id}')">Modifier</button><button class="danger" onclick="deleteClient('${c.id}')">Supprimer</button></div></div>`}).join('')||'<p class="small">Aucun client enregistré.</p>';
+['mealClient','payClient','historyClient'].forEach(id=>{let old=$(id).value;$(id).innerHTML=db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');if(db.clients.some(c=>c.id===old))$(id).value=old;});
+$('recent').innerHTML=db.ops.slice(-5).reverse().map(o=>`<div class="item"><strong>${esc(clientName(o.clientId))} — ${o.kind==='meal'?esc(o.dish):o.type==='debt'?'Paiement':'Avance'}</strong><span class="small">${dateLabel(o.at)} • ${money(o.amount)}</span></div>`).join('')||'<p class="small">Aucune opération.</p>';
+renderHistory();
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function clientName(id){return db.clients.find(c=>c.id===id)?.name||'Client supprimé';}
+function renderHistory(){let id=$('historyClient').value;let ops=db.ops.filter(o=>o.clientId===id).slice().reverse();$('history').innerHTML=ops.map(o=>`<div class="item"><strong>${o.kind==='meal'?'Consommation : '+esc(o.dish):(o.type==='debt'?'Paiement reçu':'Avance reçue')}</strong><span class="small">${dateLabel(o.at)} • ${money(o.amount)} • ${o.kind==='meal'?(o.type==='credit'?'Crédit':o.type==='advance'?'Déduit de l’avance':'Payé'):'Enregistré'}</span></div>`).join('')||'<p class="small">Aucune opération pour ce client.</p>';}
+$('pinBtn').onclick=()=>{let p=$('pin').value;if(!/^\d{4}$/.test(p))return $('pinMsg').textContent='Entre un code de 4 chiffres.';if(!pinHash){localStorage.setItem('atheha_pin',p);pinHash=p;}if(p===pinHash){$('pinScreen').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');refresh();}else $('pinMsg').textContent='Code incorrect.';};
+$('addClient').onclick=()=>{let name=$('cName').value.trim();if(!name)return alert('Saisis le nom du client.');let c={id:crypto.randomUUID(),name,phone:$('cPhone').value.trim(),photo:''};let f=$('cPhoto').files[0];if(f){let r=new FileReader();r.onload=()=>{c.photo=r.result;db.clients.push(c);save();clearClient();refresh();};r.readAsDataURL(f);}else{db.clients.push(c);save();clearClient();refresh();}};
+function clearClient(){$('cName').value='';$('cPhone').value='';$('cPhoto').value='';}
+$('search').oninput=refresh;
+window.deleteClient=id=>{if(!confirm('Supprimer ce client ? Les opérations historiques seront conservées.'))return;db.clients=db.clients.filter(c=>c.id!==id);save();refresh();};
+window.editClient=id=>{let c=db.clients.find(x=>x.id===id);let n=prompt('Nouveau nom du client :',c.name);if(n===null)return;if(!n.trim())return alert('Nom invalide.');c.name=n.trim();let ph=prompt('Téléphone :',c.phone);if(ph!==null)c.phone=ph;save();refresh();};
+window.showQR=id=>{let c=db.clients.find(x=>x.id===id);let w=window.open('','_blank');if(!w)return alert('Autorise les fenêtres pop-up pour afficher le QR code.');w.document.write('<meta name="viewport" content="width=device-width"><h2>ATHÉHA QR</h2><p>'+esc(c.name)+'</p><div id="q"></div><p>Identifiant : '+c.id+'</p><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\\/script><script>new QRCode(document.getElementById("q"),{text:'+JSON.stringify(c.id)+',width:220,height:220});<\\/script>');w.document.close();};
+$('addMeal').onclick=()=>{let id=$('mealClient').value,amount=Number($('mealAmount').value),dish=$('dish').value.trim(),type=$('mealType').value;if(!id)return alert('Ajoute d’abord un client.');if(!dish||amount<=0)return alert('Vérifie le plat et le montant.');let t=totals(id);if(type==='advance'&&t.advance<amount)return alert('Avance insuffisante.');db.ops.push({id:crypto.randomUUID(),clientId:id,kind:'meal',dish,qty:Math.max(1,Number($('qty').value)||1),amount,type,at:stamp()});save();$('dish').value='';$('mealAmount').value='';refresh();alert('Consommation enregistrée.');};
+$('addPayment').onclick=()=>{let id=$('payClient').value,amount=Number($('payAmount').value),type=$('payType').value;if(!id)return alert('Ajoute d’abord un client.');if(amount<=0)return alert('Montant invalide.');if(type==='debt'&&amount>totals(id).debt)return alert('Le paiement dépasse la dette enregistrée. Choisis Avance si le client donne plus.');db.ops.push({id:crypto.randomUUID(),clientId:id,kind:'payment',type,amount,at:stamp()});save();$('payAmount').value='';refresh();alert('Opération enregistrée.');};
+$('historyClient').onchange=renderHistory;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(b.dataset.view).classList.remove('hidden');if(b.dataset.view==='calendar')renderHistory();});
+$('changePin').onclick=()=>{let p=$('newPin').value;if(!/^\d{4}$/.test(p))return alert('Le PIN doit contenir 4 chiffres.');localStorage.setItem('atheha_pin',p);pinHash=p;$('newPin').value='';alert('PIN modifié.');};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({db,pinHash},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='atheha-qr-sauvegarde.json';a.click();URL.revokeObjectURL(a.href);};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.db||!Array.isArray(x.db.clients)||!Array.isArray(x.db.ops))throw Error();if(!confirm('Remplacer les données actuelles par cette sauvegarde ?'))return;db=x.db;save();refresh();alert('Sauvegarde importée.');}catch{alert('Fichier de sauvegarde invalide.');}};r.readAsText(f);};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
